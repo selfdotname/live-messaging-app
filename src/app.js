@@ -1,7 +1,7 @@
 import cookieParser from "cookie-parser";
 import express from "express";
 import { ObjectId } from "mongodb";
-import { REACT } from "./constants.js";
+import { ENV, REACT } from "./constants.js";
 import ChatRepository from "./db/ChatRepository.js";
 import MessageRepository from "./db/MessageRepository.js";
 import UserRepository from "./db/UserRepository.js";
@@ -36,21 +36,16 @@ app.get("/auth/google/callback", async (req, res) => {
     if (!user)
         return await handleNoUser(req, res, profile);
     res.cookie("session", user._id.toString(), { httpOnly: true });
-    if (REACT == "/")
-        return res.redirect("/chats");
-    res.redirect(REACT + "/chats");
+    if (ENV == "dev")
+        return res.redirect(REACT + "/chats");
+    res.redirect("/chats");
 });
 app.get("/logout", (_, res) => {
     res.cookie("session", null, { httpOnly: true, maxAge: 1000 * 60 * 60 * -1 });
     res.redirect(REACT);
 });
-app.get("/", (_, res) => {
-    if (REACT == "/")
-        return handleServeHtmlSkeleton(res);
-    res.redirect(REACT);
-});
-// GUARD! ------------------------------------------------------------------------------------
-app.use(cookieParser(), async (req, res, next) => {
+// API GUARD! ------------------------------------------------------------------------------------
+app.use("/api", cookieParser(), async (req, res, next) => {
     const _id = req.cookies.session;
     if (typeof _id != "string")
         return res.redirect(REACT);
@@ -116,9 +111,9 @@ app.post("/api/message", express.json(), async (req, res) => {
 });
 // REACT FALLBACK
 app.use((_, res) => {
-    if (REACT == "/")
-        return handleServeHtmlSkeleton(res);
-    res.redirect(REACT);
+    if (ENV == "dev")
+        return res.redirect(REACT + "/chats");
+    handleServeHtmlSkeleton(res);
 });
 app.listen(3000, () => console.log("http://localhost:3000"));
 //# sourceMappingURL=app.js.map
