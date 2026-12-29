@@ -1,13 +1,13 @@
 import cookieParser from "cookie-parser";
 import express from "express";
 import { ObjectId } from "mongodb";
+import path from "node:path";
 import { ENV, REACT } from "./constants.js";
 import ChatRepository from "./db/ChatRepository.js";
 import MessageRepository from "./db/MessageRepository.js";
 import UserRepository from "./db/UserRepository.js";
-import { handleNoUser, handlePushConversationsToRecipient, handlePushMessageToUsers, handleServeHtmlSkeleton } from "./lib/handlers.js";
+import { handleNoUser, handlePushConversationsToRecipient, handlePushMessageToUsers, handleServeHtmlSkeleton, safeRedirectForReactProject } from "./lib/handlers.js";
 import { initMongoDB, initOAuth } from "./lib/init.js";
-import path from "node:path";
 const app = express();
 const oauth = initOAuth();
 const client = initMongoDB();
@@ -36,13 +36,11 @@ app.get("/auth/google/callback", async (req, res) => {
     if (!user)
         return await handleNoUser(req, res, profile);
     res.cookie("session", user._id.toString(), { httpOnly: true });
-    if (ENV == "dev")
-        return res.redirect(REACT + "/chats");
-    res.redirect("/chats");
+    safeRedirectForReactProject(res, "/chats");
 });
 app.get("/logout", (_, res) => {
     res.cookie("session", null, { httpOnly: true, maxAge: 1000 * 60 * 60 * -1 });
-    res.redirect(REACT);
+    safeRedirectForReactProject(res, "/");
 });
 // API GUARD! ------------------------------------------------------------------------------------
 app.use("/api", cookieParser(), async (req, res, next) => {
@@ -51,7 +49,7 @@ app.use("/api", cookieParser(), async (req, res, next) => {
         return res.redirect(REACT);
     const user = await UserRepository.findById(_id);
     if (!user)
-        return res.redirect(REACT);
+        return safeRedirectForReactProject(res, "/");
     next();
 });
 app.get("/api/is-user", cookieParser(), async (req, res) => {
@@ -111,8 +109,6 @@ app.post("/api/message", express.json(), async (req, res) => {
 });
 // REACT FALLBACK
 app.use((_, res) => {
-    if (ENV == "dev")
-        return res.redirect(REACT + "/chats");
     handleServeHtmlSkeleton(res);
 });
 app.listen(3000, () => console.log("http://localhost:3000"));

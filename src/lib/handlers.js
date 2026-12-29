@@ -1,7 +1,7 @@
-import UserRepository from "../db/UserRepository.js";
-import { REACT } from "../constants.js";
 import path from "node:path";
+import { ENV, REACT } from "../constants.js";
 import ChatRepository from "../db/ChatRepository.js";
+import UserRepository from "../db/UserRepository.js";
 import { initPusher } from "./init.js";
 const pusher = initPusher();
 export async function handleNoUser(_, res, profile) {
@@ -10,7 +10,7 @@ export async function handleNoUser(_, res, profile) {
     if (!userId)
         return;
     res.cookie("session", userId.toString(), { httpOnly: true });
-    res.redirect(REACT + "/chats");
+    safeRedirectForReactProject(res, "/chats");
 }
 export function handleServeHtmlSkeleton(res) {
     const fPath = path.join(process.cwd(), "index.html");
@@ -22,5 +22,10 @@ export async function handlePushConversationsToRecipient(id) {
 }
 export async function handlePushMessageToUsers(chatId, newMessage) {
     pusher.trigger("chat-" + chatId, "new-message", newMessage);
+}
+export async function safeRedirectForReactProject(res, path) {
+    if (ENV === "dev")
+        return res.redirect(REACT + "/chats");
+    res.redirect("/chats");
 }
 //# sourceMappingURL=handlers.js.map
