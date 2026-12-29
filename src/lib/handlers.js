@@ -25,7 +25,7 @@ export async function handlePushMessageToUsers(chatId, newMessage) {
 }
 export async function safeRedirectForReactProject(res, path) {
     if (ENV === "dev")
-        return res.redirect(REACT + "/chats");
-    res.redirect("/chats");
+        return res.redirect(REACT + path);
+    res.redirect(path);
 }
 //# sourceMappingURL=handlers.js.map
